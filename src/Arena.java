@@ -146,14 +146,14 @@ final class Arena extends View {
         for(int i=0;i<2;i++)actor(c,i,t);
         stats(c,0,show&&t<.86f);stats(c,1,show&&t<.86f);
         panel(c,393,12,214,68,16,PAPER,0xffba7735);
-        txt(c,"第 "+min(3,d.round-(show?1:0))+" 回合",500,33,24,INK,197);
+        txt(c,"第 "+(d.round-(show&&d.winning<0?1:0))+" 回合",500,33,24,INK,197);
         String line="先手签 · "+m.names[d.lot];
         if(m.phase==Match.SELECT)line=m.localHash!=null?"已锁定 · 等对方":m.remoteHash!=null?"对方已锁定 · "+max(0,10-(int)t)+" s":"选牌  "+max(0,10-(int)t)+" s";
         txt(c,line,500,62,17,RED,194);
         if(m.phase==Match.WIN||m.phase==Match.OUT&&d.winning>=0){
             panel(c,234,342,532,125,18,0xf4362118,GOLD);
             txt(c,m.names[d.winning]+"  胜",500,379,36,GOLD,492);
-            txt(c,SCHOOL[d.p[d.winning].school]+"  ·  "+d.reason+"取胜    "+d.p[0].hp+" ∶ "+d.p[1].hp,500,432,22,PAPER,488);
+            txt(c,SCHOOL[d.p[d.winning].school]+"  ·  "+"第 "+d.round+" 回合取胜    "+d.p[0].hp+" ∶ "+d.p[1].hp,500,432,22,PAPER,488);
         }else if(show){
             panel(c,193,352,614,127,18,0xf03c2012,GOLD);
             float turn=abs((float)cos(PI*min(1,t/.54f)));
@@ -194,7 +194,7 @@ final class Arena extends View {
     void hand(Canvas c){
         Pet p=d.p[m.mine];
         int id=p.hand[m.selected];
-        String hint=id==5&&d.round==3?"末回合无法蓄力":p.qi<COST[id]?"内力不足":DESC[id];
+        String hint=p.qi<COST[id]?"内力不足":DESC[id];
         panel(c,369,268,262,63,15,0xe83d2719,GOLD);
         txt(c,hint,500,286,19,Color.WHITE,247);
         txt(c,"先手签 "+m.names[d.lot]+"   ·   回气 +"+m.near,500,313,15,GOLD,244);

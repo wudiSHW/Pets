@@ -41,7 +41,7 @@ final class Match {
     }
     boolean busy(){return !key.isEmpty();}
     long now(){return SystemClock.elapsedRealtime();}
-    void send(String msg){transport.accept("wu "+key+" "+msg);}
+    void send(String msg){transport.accept("wu2 "+key+" "+msg);}
     int school(){
         int breed=Kitten.SILVER.id.equals(v.book.id)?1:Kitten.CLOUD.id.equals(v.book.id)?2:0;
         return (breed+v.book.trait()+2)%3;
@@ -51,12 +51,12 @@ final class Match {
         school=school();accepted=initiator;
         energy=Math.min(4,1+v.book.needs()[1]/45+(near==2||v.me.mood==0?1:0));
         report="";log.setLength(0);early=null;d=null;
-        timer.postDelayed(()->{if(arena==null&&token.equals(key)){quit();v.toast("邀战超时，请双方使用 1.5 版");}},20000);
+        timer.postDelayed(()->{if(arena==null&&token.equals(key)){quit();v.toast("邀战超时，请双方使用 1.5.1 版");}},20000);
     }
     void invite(){
         if(busy()||v.turn>=0){v.toast("请先完成当前互动");return;}
         int s=school();
-        v.prompt("双宠论武  ·  "+Duel.SCHOOL[s],"三回合比余血，每轮有 10 秒选牌。选中卡牌后锁定，每局可重抽一张。\n\n攻克身，身克护，护克攻。克制伤害翻倍，护体按段抵挡。越靠近，回气越快。\n\n平血看克制、先手、内力，最后看先手签。"+(v.demo?"\n试玩不累计印章。":""),v.demo?"进入擂台":"发出战帖",()->{
+        v.prompt("双宠论武  ·  "+Duel.SCHOOL[s],"血量归零才分胜负，不限回合。每轮 10 秒，超时自动出牌。选中卡牌后锁定，每局可重抽一张。\n\n攻克身，身克护，护克攻。克制伤害翻倍，护体按段抵挡。越靠近，回气越快。\n\n双方都能一击制胜时，先出手者胜。"+(v.demo?"\n试玩不累计印章。":""),v.demo?"进入擂台":"发出战帖",()->{
             if(v.turn>=0||busy())return;
             setup(UUID.randomUUID().toString(),true);
             if(v.demo)deal((school+1+rng.nextInt(2))%3,3);
@@ -79,9 +79,9 @@ final class Match {
         if(t.length<3)return;
         String id=UUID.fromString(t[1]).toString(),op=t[2];
         if(op.equals("invite")){
-            if(busy()||v.turn>=0){v.send("wu "+id+" stop");return;}
+            if(busy()||v.turn>=0){v.send("wu2 "+id+" stop");return;}
             setup(id,false);
-            v.prompt("收到"+names[other]+"的战帖","三回合比余血，每轮 10 秒。攻克身，身克护，护克攻。每局可重抽一张。\n\n应战后将转入横屏，当前门派为"+Duel.SCHOOL[school]+"。","应战",()->{accepted=true;send("accept "+school+" "+energy);},this::quit);
+            v.prompt("收到"+names[other]+"的战帖","血量归零才分胜负，不限回合。每轮 10 秒，超时自动出牌。攻克身，身克护，护克攻。每局可重抽一张。\n\n应战后将转入横屏，当前门派为"+Duel.SCHOOL[school]+"。","应战",()->{accepted=true;send("accept "+school+" "+energy);},this::quit);
             return;
         }
         if(!key.equals(id))return;
@@ -95,7 +95,7 @@ final class Match {
             }
             return;
         }
-        if(!op.equals("lock")&&!op.equals("open")||num(t[3])!=d.round||d.round>3)return;
+        if(!op.equals("lock")&&!op.equals("open")||num(t[3])!=d.round||d.winning>=0)return;
         if(op.equals("lock")){
             if(phase!=SELECT){early=t[4];return;}
             if(remoteHash==null)remoteHash=t[4];
@@ -165,6 +165,7 @@ final class Match {
         d.resolve(mine==0?selected:remote,mine==0?remote:selected,dist);
         log.append("\n第 ").append(round).append(" 回  ").append(Duel.NAME[d.used[0]]).append(" 对 ").append(Duel.NAME[d.used[1]])
             .append("   ").append(d.p[0].hp).append(" ∶ ").append(d.p[1].hp);
+        if(round>10)log.delete(0,log.indexOf("\n",1));
         if(d.winning>=0)reward();
         timer.postDelayed(()->{
             if(d.winning<0)select();
@@ -179,9 +180,9 @@ final class Match {
     void reward(){
         int w=d.winning;
         String title=mine==w?"擂台得胜":"惜败江湖";
-        String move=d.fired[w]?"裂地扑":Duel.NAME[d.used[w]];
+        String move=Duel.NAME[d.finishingCard];
         String seal=Duel.SCHOOL[d.p[w].school];
-        String story=names[w]+"以一招「"+move+"」收势，凭"+d.reason+"胜过"+names[1-w]+"。";
+        String story="第 "+d.round+" 回合，"+names[w]+"以「"+move+"」击败"+names[1-w]+"。"+(d.round>10?"\n最近 10 回合":"");
         if(!v.demo&&mine==w){
             String pref="seal"+school;
             v.book.prefs.edit().putInt(v.book.id+pref,v.book.get(pref,0)+1).apply();

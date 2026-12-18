@@ -1,6 +1,8 @@
-# 爪伴 1.5
+# 爪伴 1.5.1
 
-[下载安装包](https://github.com/wudiSHW/Pets/releases/download/v1.5/PawPal-1.5.apk) · [下载源码包](https://github.com/wudiSHW/Pets/releases/download/v1.5/PawPal-1.5-source.zip) · [版本说明](https://github.com/wudiSHW/Pets/releases/tag/v1.5)
+武侠决斗不限回合、不限总时长。每轮 10 秒选牌，超时自动出招。一方血量降到 0 时立即结算。两台手机都需要更新到 1.5.1。
+
+[下载安装包](https://github.com/wudiSHW/Pets/releases/download/v1.5.1/PawPal-1.5.1.apk) · [下载源码包](https://github.com/wudiSHW/Pets/releases/download/v1.5.1/PawPal-1.5.1-source.zip) · [版本说明](https://github.com/wudiSHW/Pets/releases/tag/v1.5.1)
 
 ![双宠论武实机界面（Android 模拟器）](preview/duel15.png)
 

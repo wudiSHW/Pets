@@ -200,7 +200,7 @@ public final class Visit extends Activity implements VisitLink.Events {
             if(msg.startsWith("rssi ")&&host){
                 auto(Integer.parseInt(msg.substring(5)));return;
             }
-            if(msg.startsWith("wu ")){match.message(msg.split(" "));return;}
+            if(msg.startsWith("wu2 ")){match.message(msg.split(" "));return;}
             if(match.busy())return;
             if(msg.equals("invite")){
                 if(turn>=0){send("decline");return;}
@@ -234,7 +234,7 @@ public final class Visit extends Activity implements VisitLink.Events {
         room.setOnClickListener(v->request("wave"));
         status=add(label(friend.name+"来打招呼啦",17,INK,true),-2,14);
         signal=note(demo?"轻触宠物招手，点下方按钮模拟靠近":"轻触宠物招手，也可以手动邀请靠近");
-        action("武侠决斗   ·   三回合",true,()->match.invite());
+        action("武侠决斗   ·   血量归零决胜",true,()->match.invite());
         ask=action(demo?"走近一点":"伸爪邀请",false,this::approach);
         play=action("才艺 PK",false,this::game);
         photo=action("拍一张合影",false,this::snap);

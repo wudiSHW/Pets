@@ -26,9 +26,15 @@ public final class DuelProbe extends Instrumentation {
             Match a=pair[0],b=pair[1];
             check(a.phase==Match.SELECT&&b.phase==Match.SELECT,"select "+round);
             check(a.d.round==round&&b.d.round==round,"round");
-            if(round==1)a.redraw();
-            if(round==2)b.redraw();
-            a.near=round-1;
+            if(round==1){a.selected=3;a.redraw();}
+            if(round==2){b.selected=3;b.redraw();}
+            a.near=(round-1)%3;
+            // Exercise the former limit, the original deck boundary and a decisive fifth round.
+            for(Match m:pair){
+                for(Duel.Pet pet:m.d.p)pet.hand[0]=round<=4?15:1;
+                m.selected=0;
+                if(round==5)m.d.p[1].hp=1;
+            }
             if(round%2==0){b.lock();a.lock();}else{a.lock();b.lock();}
             main.postDelayed(()->{
                 try{
@@ -37,12 +43,12 @@ public final class DuelProbe extends Instrumentation {
                         Duel.Pet x=a.d.p[i],y=b.d.p[i];
                         check(x.hp==y.hp&&x.qi==y.qi&&x.shield==y.shield&&Arrays.equals(x.hand,y.hand),"desync");
                     }
-                    if(round<3)main.postDelayed(()->checkRound(round+1),2440);
+                    if(round<5)main.postDelayed(()->checkRound(round+1),2440);
                     else{
                         check(a.d.winning==b.d.winning&&a.d.winning>=0,"winner");
                         check(a.report.contains("得胜")!=b.report.contains("得胜"),"cards");
                         check(v.book.get("seal0",0)+v.book.get("seal1",0)+v.book.get("seal2",0)==1,"stamp");
-                        out.putString("match","three rounds, two redraws, mirrored state, one stamp PASS");
+                        out.putString("match","five rounds, two redraws, mirrored state, one stamp PASS");
                         done.countDown();
                     }
                 }catch(Throwable t){fail(t);}
@@ -66,7 +72,7 @@ public final class DuelProbe extends Instrumentation {
                     main.postDelayed(()->checkRound(1),3000);
                 }catch(Throwable t){fail(t);}
             });
-            check(done.await(20,TimeUnit.SECONDS),"timeout");
+            check(done.await(32,TimeUnit.SECONDS),"timeout");
         }catch(Throwable t){fail(t);}
         finally{
             if(v!=null)runOnMainSync(()->{

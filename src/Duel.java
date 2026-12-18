@@ -1,7 +1,7 @@
 package studio.pawpal.offline;
 import java.util.*;
 
-/** Deterministic rules. The invitation sender draws the complete deal before turn one. */
+/** Both peers use identical opening cards and an independent refill stream per pet. */
 final class Duel {
     static final String[] NAME={"猛虎扑","肉垫拍","甩尾扫","铁山靠","连环挠","裂地扑","缩头功","炸毛","铁布衫","金钟罩","不动如山","蹑云步","翻滚闪","影遁","草上飞","吐纳","打盹","晒太阳","暖阳功"};
     static final int[] COST={1,0,0,2,2,4,1,1,2,3,4,1,1,2,3,0,0,0,0};
@@ -23,17 +23,23 @@ final class Duel {
         return out.toString();
     }
     static final class Pet {
-        int hp=10,qi,shield,bonus,school,counters,first,drawn,spikes;
+        int hp=10,qi,shield,bonus,school,drawn,spikes;
+        final Random refill;
         boolean charge,redrawn,weak;
         final int[] deck=new int[8],hand=new int[4];
         Pet(String cards,int school,int qi){
             if(school<0||school>2||qi<1||qi>4)throw new IllegalArgumentException();
             this.school=school;this.qi=qi;
-            for(int i=0;i<8;i++)deck[i]=cards.charAt(i)-'A';
+            long seed=0;
+            for(int i=0;i<8;i++){
+                deck[i]=cards.charAt(i)-'A';
+                seed=seed*19+deck[i];
+            }
+            refill=new Random(seed);
             for(int i=0;i<4;i++)replace(i);
         }
-        void replace(int slot){hand[slot]=deck[drawn++];}
-        boolean legal(int slot,int round){return slot>=0&&slot<4&&COST[hand[slot]]<=qi&&!(round==3&&hand[slot]==5);}
+        void replace(int slot){hand[slot]=drawn<deck.length?deck[drawn++]:draw(refill,school);}
+        boolean legal(int slot,int round){return slot>=0&&slot<4&&COST[hand[slot]]<=qi;}
         int playable(int round){
             for(int i=0;i<4;i++)if(legal(i,round))return i;
             return -1;
@@ -46,7 +52,8 @@ final class Duel {
     }
     final Pet[] p=new Pet[2];
     int round=1,lot,winning=-1,adv=-1;
-    String reason="",line="";
+    String line="";
+    int finishingCard=-1;
     final int[] used=new int[2],loss=new int[2],evade=new int[2],blocked=new int[2],dodge=new int[2];
     final boolean[] fired=new boolean[2];
     Duel(String deck,int school0,int school1,int qi0,int qi1){
@@ -57,36 +64,40 @@ final class Duel {
         for(Pet pet:p)pet.ensure(1,3);
     }
     static boolean fast(int id){return id==11||id==13||id==14;}
-    void hit(int side,int damage,boolean doubled){
+    void hit(int side,int damage,boolean doubled,int move){
+        if(winning>=0)return;
         int target=1-side;Pet a=p[side],b=p[target];
         if(evade[target]>0){evade[target]--;dodge[target]++;return;}
         if(b.shield>0){
             blocked[target]++;b.shield--;
-            if(b.spikes>0){b.spikes--;a.hp--;}
+            if(b.spikes>0){
+                b.spikes--;
+                if(--a.hp==0){winning=target;finishingCard=7;}
+            }
             return;
         }
-        b.hp-=damage*(doubled?2:1);
+        b.hp=Math.max(0,b.hp-damage*(doubled?2:1));
+        if(b.hp==0){winning=side;finishingCard=move;}
         if(doubled&&used[target]!=10)b.weak=true;
     }
     void strike(int side){
         int id=used[side];Pet a=p[side];
         boolean strong=adv==side;
         if(fired[side]){
-            hit(side,5+a.bonus,type(used[1-side])==2);a.bonus=0;
+            hit(side,5+a.bonus,type(used[1-side])==2,5);a.bonus=0;
         }
         if(id<5){
-            hit(side,new int[]{2,1,1,3,1}[id]+a.bonus,strong);a.bonus=0;
-            if(id==4)hit(side,1,strong);
-        }else if(id!=5&&strong)hit(side,1,true);
+            hit(side,new int[]{2,1,1,3,1}[id]+a.bonus,strong,id);a.bonus=0;
+            if(id==4)hit(side,1,strong,id);
+        }else if(id!=5&&strong)hit(side,1,true,id);
     }
     void resolve(int x,int y,int distance){
-        if(round>3||!p[0].legal(x,round)||!p[1].legal(y,round)||distance<0||distance>2)throw new IllegalArgumentException();
+        if(winning>=0||!p[0].legal(x,round)||!p[1].legal(y,round)||distance<0||distance>2)throw new IllegalArgumentException();
         int[] slots={x,y};
         for(int i=0;i<2;i++){
             Pet a=p[i];int id=used[i]=a.hand[slots[i]];
             loss[i]=a.hp;blocked[i]=dodge[i]=0;
             a.qi-=COST[id];fired[i]=a.charge;a.charge=id==5;
-            if(fast(id))a.first++;
             evade[i]=id==14?2:id==12||id==13?1:0;
             if(type(id)==1)a.shield+=new int[]{1,1,3,5,3}[id-6];
             if(id==7)a.spikes++;
@@ -94,11 +105,12 @@ final class Duel {
         }
         int a=type(used[0]),b=type(used[1]);
         adv=a==b||a==3||b==3?-1:(a+2)%3==b?0:1;
-        if(adv>=0)p[adv].counters++;
         int first=fast(used[0])==fast(used[1])?lot:fast(used[0])?0:1;
-        strike(first);strike(1-first);
+        strike(first);
+        if(winning<0)strike(1-first);
         for(int i=0;i<2;i++){
             Pet pet=p[i];
+            if(winning>=0){loss[i]-=pet.hp;continue;}
             switch(used[i]){
                 case 15:pet.qi+=2;break;
                 case 16:pet.hp++;break;
@@ -112,11 +124,7 @@ final class Duel {
         }
         line=(fired[0]||fired[1]?"裂地扑爆发 · ":"")+(adv<0?"":TYPE[type(used[adv])]+"克"+TYPE[type(used[1-adv])]+" · ")+
             (blocked[0]+blocked[1]>0?"护体抵挡 "+(blocked[0]+blocked[1])+" 段":dodge[0]+dodge[1]>0?"身法闪避":"两招相逢");
-        if(++round==4){
-            int[] cmp={p[0].hp-p[1].hp,p[0].counters-p[1].counters,p[0].first-p[1].first,p[0].qi-p[1].qi,lot==0?1:-1};
-            for(int i=0;i<cmp.length;i++)if(cmp[i]!=0){
-                winning=cmp[i]>0?0:1;reason=new String[]{"余血","克制次数","先手次数","剩余内力","先手签"}[i];break;
-            }
-        }
+        if(winning>=0)line=NAME[finishingCard]+" · 一招定胜负";
+        else round++;
     }
 }
