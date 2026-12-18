@@ -1,0 +1,11 @@
+<resources>
+ <style name="Paw" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:windowBackground">#FFFAF4</item>
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#F56A39</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:statusBarColor">@android:color/transparent</item>
+  <item name="android:navigationBarColor">#FFFDFA</item>
+ </style>
+</resources>
